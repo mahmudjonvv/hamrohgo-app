@@ -3,38 +3,61 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <title>HamrohGo</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
 <style>
-  :root { --ink:#0B1020; --amber:#FFB800; --paper:#FAF8F2; --muted:#8C94AA; }
-  * { box-sizing: border-box; }
-  body { margin:0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-         background: var(--paper); color: var(--ink); }
-  header { background: var(--ink); color: var(--paper); padding: 18px 16px 14px; }
-  header h1 { margin:0; font-size:20px; letter-spacing:.2px; }
-  header h1 span { color: var(--amber); }
-  header p { margin:4px 0 0; color: var(--muted); font-size:13px; }
-  main { padding: 14px 14px 90px; }
-  .card { background:#fff; border-radius:16px; padding:14px; margin-bottom:12px;
-          box-shadow: 0 1px 2px rgba(11,16,32,.06); }
-  label { display:block; font-size:12px; color: var(--muted); margin:8px 0 4px; }
-  select, input, textarea { width:100%; font:inherit; font-size:16px; padding:11px 12px;
-          border:1px solid #E4E6EE; border-radius:12px; background:#fff; color:var(--ink); }
-  .row { display:flex; gap:10px; }
-  .row > div { flex:1; }
-  #map { height: 220px; border-radius: 14px; margin-top: 6px; }
-  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
-  .chip { border:1px solid var(--ink); background:#fff; border-radius:999px; padding:8px 12px;
-          font-size:14px; cursor:pointer; }
-  .chip.on { background: var(--ink); color: var(--paper); }
-  .bar { position: fixed; left:0; right:0; bottom:0; padding:12px 14px calc(12px + env(safe-area-inset-bottom));
-         background: var(--paper); border-top: 1px solid #E4E6EE; }
-  button.cta { width:100%; border:0; border-radius:14px; padding:15px; font-size:16px; font-weight:600;
-          background: var(--amber); color: var(--ink); cursor:pointer; }
-  button.cta:disabled { opacity:.5; }
-  .hint { font-size:12px; color: var(--muted); margin-top:6px; }
+  :root {
+    --bg: #FAF8F2; --card: #FFFFFF; --text: #0B1020; --muted: #7A8195;
+    --accent: #FFB800; --accent-text: #0B1020; --line: #E6E8EF; --ink: #0B1020;
+    --ok: #1E9E5A; --bad: #D64545;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#0B1020; --card:#151B2E; --text:#F4F5F8; --muted:#9AA3B8; --line:#262E45; --ink:#FAF8F2; }
+  }
+  /* Telegram mavzusi bo'lsa, undan foydalanamiz */
+  html.tg-theme { --bg: var(--tg-bg, var(--bg)); --card: var(--tg-card, var(--card));
+                  --text: var(--tg-text, var(--text)); --muted: var(--tg-hint, var(--muted));
+                  --line: var(--tg-sec, var(--line)); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased; overscroll-behavior: none; }
+  header { padding: 18px 16px 14px; background: var(--ink); color: var(--bg); }
+  header h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: .2px; }
+  header h1 span { color: var(--accent); }
+  header p { margin: 4px 0 0; font-size: 13px; opacity: .7; }
+  main { padding: 12px 12px 120px; max-width: 560px; margin: 0 auto; }
+  .card { background: var(--card); border-radius: 16px; padding: 14px; margin-bottom: 12px;
+          border: 1px solid var(--line); }
+  .title { font-size: 13px; font-weight: 600; color: var(--muted); margin: 0 0 8px; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 10px 0 4px; }
+  label:first-of-type { margin-top: 0; }
+  select, input, textarea { width: 100%; font: inherit; font-size: 16px; /* 16px: iOS zoom yo'q */
+    padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+    color: var(--text); appearance: none; -webkit-appearance: none; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 0; }
+  input[type=date] { min-height: 46px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { border: 1px solid var(--line); background: var(--bg); color: var(--text);
+    border-radius: 999px; padding: 9px 13px; font: inherit; font-size: 14px; cursor: pointer; user-select: none; }
+  .chip[aria-pressed=true] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  #map { height: 220px; border-radius: 14px; margin-top: 4px; overflow: hidden; background: var(--bg); }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; min-height: 16px; }
+  .hint.bad { color: var(--bad); }
+  .hint.ok { color: var(--ok); }
+  .mapfallback { display: none; font-size: 12px; color: var(--muted); }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+    background: var(--bg); border-top: 1px solid var(--line); }
+  button.cta { width: 100%; border: 0; border-radius: 14px; padding: 15px; font: inherit; font-size: 16px;
+    font-weight: 700; background: var(--accent); color: var(--accent-text); cursor: pointer; }
+  button.cta:disabled { opacity: .45; cursor: default; }
+  button.cta.busy { opacity: .7; }
+  .toast { position: fixed; left: 12px; right: 12px; top: 12px; padding: 12px 14px; border-radius: 12px;
+    background: var(--ink); color: var(--bg); font-size: 14px; display: none; z-index: 9; }
+  .toast.show { display: block; }
 </style>
 </head>
 <body>
@@ -42,141 +65,271 @@
   <h1>Hamroh<span>Go</span></h1>
   <p>Viloyatlararo taksi · Mingbuloq ⇄ Toshkent</p>
 </header>
+
 <main>
-  <div class="card">
-    <label>Qayerdan</label>
+  <section class="card">
+    <p class="title">Yo'nalish</p>
+    <label for="from">Qayerdan</label>
     <select id="from"></select>
-    <label>Qayerga</label>
+    <label for="to">Qayerga</label>
     <select id="to"></select>
-    <div class="row">
-      <div><label>Sana</label><input id="date" type="date"></div>
-      <div><label>Vaqt</label>
+    <div class="row" style="margin-top:10px">
+      <div><label for="date">Sana</label><input id="date" type="date" required></div>
+      <div><label for="slot">Vaqt</label>
         <select id="slot">
           <option value="now">⚡️ Hozir</option>
-          <option value="early">🌅 Tong (04:00–08:00)</option>
-          <option value="day">☀️ Kunduzi (08:00–14:00)</option>
-          <option value="evening">🌇 Kechqurun (14:00–20:00)</option>
-          <option value="night">🌙 Tunda (20:00–24:00)</option>
+          <option value="early">🌅 Tong 04–08</option>
+          <option value="day">☀️ Kunduzi 08–14</option>
+          <option value="evening">🌇 Kechqurun 14–20</option>
+          <option value="night">🌙 Tunda 20–24</option>
         </select>
       </div>
     </div>
-  </div>
+  </section>
 
-  <div class="card">
-    <label>Mashina turi</label>
-    <div class="chips" id="tariffs">
-      <div class="chip on" data-v="any">🔄 Farqi yo'q</div>
-      <div class="chip" data-v="eco">🚙 Ekonom</div>
-      <div class="chip" data-v="comfort">🚘 Komfort</div>
-      <div class="chip" data-v="minivan">🚐 Miniven</div>
+  <section class="card">
+    <p class="title">Mashina va yo'lovchilar</p>
+    <div class="chips" id="tariffs" role="group" aria-label="Mashina turi">
+      <button type="button" class="chip" data-v="any" aria-pressed="true">🔄 Farqi yo'q</button>
+      <button type="button" class="chip" data-v="eco" aria-pressed="false">🚙 Ekonom</button>
+      <button type="button" class="chip" data-v="comfort" aria-pressed="false">🚘 Komfort</button>
+      <button type="button" class="chip" data-v="minivan" aria-pressed="false">🚐 Miniven</button>
     </div>
-    <label>Yo'lovchi soni</label>
-    <div class="chips" id="seats">
-      <div class="chip on" data-v="1">1</div>
-      <div class="chip" data-v="2">2</div>
-      <div class="chip" data-v="3">3</div>
-      <div class="chip" data-v="4">4</div>
-      <div class="chip" data-v="0">Butun mashina</div>
+    <div class="chips" id="seats" role="group" aria-label="Yo'lovchi soni" style="margin-top:10px">
+      <button type="button" class="chip" data-v="1" aria-pressed="true">1 kishi</button>
+      <button type="button" class="chip" data-v="2" aria-pressed="false">2 kishi</button>
+      <button type="button" class="chip" data-v="3" aria-pressed="false">3 kishi</button>
+      <button type="button" class="chip" data-v="4" aria-pressed="false">4 kishi</button>
+      <button type="button" class="chip" data-v="0" aria-pressed="false">Butun mashina</button>
     </div>
-  </div>
+  </section>
 
-  <div class="card">
-    <label>Aniq manzil (mahalla, ko'cha, mo'ljal)</label>
-    <input id="address" placeholder="Masalan: Mingbuloq, 7-mahalla, maktab yonida">
-    <label>Xaritada joyingizni belgilang</label>
-    <div id="map"></div>
-    <div class="hint" id="coords">Xaritani bosing: nuqta qo'yiladi</div>
-  </div>
+  <section class="card">
+    <p class="title">Qayerdan olib ketamiz</p>
+    <label for="address">Aniq manzil (mahalla, ko'cha, mo'ljal)</label>
+    <input id="address" autocomplete="street-address" maxlength="200" placeholder="Masalan: 7-mahalla, maktab yonida">
+    <div id="map" aria-label="Xarita"></div>
+    <p class="mapfallback" id="mapfb">Xarita yuklanmadi. Manzilni matn bilan yozing.</p>
+    <p class="hint" id="coords">Xaritada nuqtani bosing (ixtiyoriy)</p>
+  </section>
 
-  <div class="card">
-    <label>Narx (so'm), bo'sh qoldirsangiz kelishiladi</label>
-    <input id="price" inputmode="numeric" placeholder="Masalan: 150000">
-    <label>Izoh</label>
-    <textarea id="comment" rows="2" placeholder="Bagaj, qo'shimcha talab..."></textarea>
-  </div>
+  <section class="card">
+    <p class="title">Narx va izoh</p>
+    <label for="price">Narx (so'm). Bo'sh qoldirsangiz kelishiladi</label>
+    <input id="price" inputmode="numeric" autocomplete="off" maxlength="9" placeholder="Masalan: 150 000">
+    <label for="comment">Izoh</label>
+    <textarea id="comment" rows="2" maxlength="300" placeholder="Bagaj, qo'shimcha talab..."></textarea>
+  </section>
 </main>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <div class="bar">
-  <button class="cta" id="send" disabled>Buyurtma berish</button>
-  <div class="hint" id="warn">Yo'nalish, sana va manzilni to'ldiring</div>
+  <button class="cta" id="send" type="button" disabled>Buyurtma berish</button>
+  <p class="hint" id="warn" aria-live="polite"></p>
 </div>
 
 <script>
-const tg = window.Telegram && window.Telegram.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
+(function () {
+  "use strict";
+  var tg = window.Telegram && window.Telegram.WebApp;
+  var inTG = !!(tg && tg.initData !== undefined);
+  var KEY = "hamrohgo-form-v1";
+  var sending = false;
 
-// Shaharlar (bot bazasidagi bilan bir xil bo'lishi kerak)
-const CITIES = [
-  { id: 1, name: "Mingbuloq (Namangan)" },
-  { id: 2, name: "Toshkent" },
-];
-const fromSel = document.getElementById("from"), toSel = document.getElementById("to");
-CITIES.forEach(c => { fromSel.add(new Option(c.name, c.id)); toSel.add(new Option(c.name, c.id)); });
-toSel.value = "2";
-
-// Sana: bugun va keyingi 6 kun
-const dateEl = document.getElementById("date");
-const today = new Date(); const pad = n => String(n).padStart(2, "0");
-const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
-dateEl.min = iso(today); dateEl.value = iso(today);
-
-// Chip tanlash
-function chips(id) {
-  const box = document.getElementById(id);
-  box.addEventListener("click", e => {
-    const c = e.target.closest(".chip"); if (!c) return;
-    box.querySelectorAll(".chip").forEach(x => x.classList.remove("on"));
-    c.classList.add("on"); validate();
-  });
-  return () => box.querySelector(".chip.on").dataset.v;
-}
-const getTariff = chips("tariffs"), getSeats = chips("seats");
-
-// Xarita: Leaflet + OpenStreetMap (bepul, kalit kerak emas)
-const map = L.map("map").setView([41.0, 71.7], 9);
-L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-  attribution: "© OpenStreetMap",
-}).addTo(map);
-let pin = null;
-map.on("click", e => {
-  if (pin) pin.setLatLng(e.latlng); else pin = L.marker(e.latlng).addTo(map);
-  document.getElementById("coords").textContent =
-    `📍 ${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
-  validate();
-});
-
-function validate() {
-  const ok = fromSel.value && toSel.value && fromSel.value !== toSel.value
-    && dateEl.value && (document.getElementById("address").value.trim() || pin);
-  document.getElementById("send").disabled = !ok;
-  document.getElementById("warn").textContent = ok ? "Hammasi tayyor" : "Yo'nalish, sana va manzilni to'ldiring";
-}
-["from","to","date","address"].forEach(id => document.getElementById(id).addEventListener("input", validate));
-fromSel.addEventListener("change", validate); toSel.addEventListener("change", validate);
-validate();
-
-// Yuborish: ma'lumot botga tg.sendData orqali ketadi, bot buyurtmani yaratadi
-document.getElementById("send").addEventListener("click", () => {
-  const payload = {
-    v: 1,
-    from_city: Number(fromSel.value),
-    to_city: Number(toSel.value),
-    trip_date: dateEl.value,
-    slot: document.getElementById("slot").value,
-    seats: Number(getSeats()),
-    tariff: getTariff(),
-    pickup_address: document.getElementById("address").value.trim() || null,
-    pickup_lat: pin ? pin.getLatLng().lat : null,
-    pickup_lon: pin ? pin.getLatLng().lng : null,
-    price: document.getElementById("price").value.replace(/\s/g, "") || null,
-    comment: document.getElementById("comment").value.trim() || null,
-  };
-  if (tg && tg.sendData) {
-    tg.sendData(JSON.stringify(payload));   // bot "web_app_data" orqali qabul qiladi
-  } else {
-    alert(JSON.stringify(payload, null, 2)); // Telegram'dan tashqarida sinov uchun
+  // ---- Telegram: mavzu, tugma, qaytish ----
+  if (tg) {
+    try { tg.ready(); tg.expand(); } catch (e) {}
+    applyTheme();
+    try { tg.onEvent && tg.onEvent("themeChanged", applyTheme); } catch (e) {}
   }
-});
+  function applyTheme() {
+    var p = tg && tg.themeParams; if (!p) return;
+    var r = document.documentElement.style, has = false;
+    if (p.bg_color) { r.setProperty("--tg-bg", p.bg_color); has = true; }
+    if (p.secondary_bg_color) r.setProperty("--tg-card", p.secondary_bg_color);
+    if (p.text_color) r.setProperty("--tg-text", p.text_color);
+    if (p.hint_color) r.setProperty("--tg-hint", p.hint_color);
+    if (p.section_separator_color) r.setProperty("--tg-sec", p.section_separator_color);
+    if (has) document.documentElement.classList.add("tg-theme");
+    if (p.button_color) r.setProperty("--accent", p.button_color);
+    if (p.button_text_color) r.setProperty("--accent-text", p.button_text_color);
+  }
+  function toast(msg) {
+    var el = document.getElementById("toast");
+    el.textContent = msg; el.classList.add("show");
+    clearTimeout(toast._t); toast._t = setTimeout(function () { el.classList.remove("show"); }, 2800);
+  }
+  function setBusy(on) {
+    sending = on;
+    var b = document.getElementById("send");
+    b.classList.toggle("busy", on);
+    b.textContent = on ? "Yuborilmoqda..." : "Buyurtma berish";
+    if (tg && tg.MainButton) { on ? tg.MainButton.showProgress(false) : tg.MainButton.hideProgress(); }
+    validate();
+  }
+  function haptic(kind) { try { tg && tg.HapticFeedback && tg.HapticFeedback.notificationOccurred(kind); } catch (e) {} }
+
+  // ---- Shaharlar ----
+  var CITIES = [{ id: 1, name: "Mingbuloq (Namangan)" }, { id: 2, name: "Toshkent" }];
+  var fromSel = document.getElementById("from"), toSel = document.getElementById("to");
+  CITIES.forEach(function (c) {
+    fromSel.add(new Option(c.name, String(c.id)));
+    toSel.add(new Option(c.name, String(c.id)));
+  });
+  fromSel.value = "1"; toSel.value = "2";
+
+  // ---- Sana (mahalliy vaqt) ----
+  var dateEl = document.getElementById("date");
+  function iso(d) {
+    var m = ("0" + (d.getMonth() + 1)).slice(-2), day = ("0" + d.getDate()).slice(-2);
+    return d.getFullYear() + "-" + m + "-" + day;
+  }
+  var now = new Date();
+  dateEl.min = iso(now);
+  var max = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 30);
+  dateEl.max = iso(max);
+  dateEl.value = iso(now);
+
+  // ---- Chip tugmalari (aria bilan) ----
+  function chipGroup(id) {
+    var box = document.getElementById(id);
+    box.addEventListener("click", function (e) {
+      var c = e.target.closest(".chip"); if (!c) return;
+      box.querySelectorAll(".chip").forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+      c.setAttribute("aria-pressed", "true");
+      try { tg && tg.HapticFeedback && tg.HapticFeedback.selectionChanged(); } catch (err) {}
+      save(); validate();
+    });
+    return function () {
+      var c = box.querySelector('.chip[aria-pressed="true"]');
+      return c ? c.getAttribute("data-v") : null;
+    };
+  }
+  var getTariff = chipGroup("tariffs"), getSeats = chipGroup("seats");
+
+  // ---- Narx: faqat raqam, minglik ajratgich ----
+  var priceEl = document.getElementById("price");
+  priceEl.addEventListener("input", function () {
+    var digits = priceEl.value.replace(/\D/g, "").slice(0, 9);
+    priceEl.value = digits.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    save(); validate();
+  });
+  function priceNumber() { var d = priceEl.value.replace(/\D/g, ""); return d ? parseInt(d, 10) : null; }
+
+  // ---- Xarita: ishlamasa ham forma ishlaydi ----
+  var pin = null, map = null;
+  function initMap() {
+    if (!window.L) { document.getElementById("mapfb").style.display = "block"; document.getElementById("map").style.display = "none"; return; }
+    try {
+      map = L.map("map", { attributionControl: true }).setView([41.0, 71.7], 9);
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19, attribution: "© OpenStreetMap"
+      }).addTo(map);
+      map.on("click", function (e) {
+        if (pin) pin.setLatLng(e.latlng); else pin = L.marker(e.latlng).addTo(map);
+        var c = document.getElementById("coords");
+        c.textContent = "📍 Nuqta belgilandi"; c.className = "hint ok";
+        haptic("success"); save(); validate();
+      });
+      setTimeout(function () { map.invalidateSize(); }, 200);
+    } catch (e) {
+      document.getElementById("mapfb").style.display = "block";
+    }
+  }
+  var leafletScript = document.createElement("script");
+  leafletScript.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+  leafletScript.crossOrigin = "";
+  leafletScript.onload = initMap;
+  leafletScript.onerror = initMap;
+  document.head.appendChild(leafletScript);
+
+  // ---- Forma holati: qayta ochilganda yo'qolmasin ----
+  var addrEl = document.getElementById("address"), cmtEl = document.getElementById("comment");
+  function state() {
+    return {
+      from: fromSel.value, to: toSel.value, date: dateEl.value, slot: document.getElementById("slot").value,
+      tariff: getTariff(), seats: getSeats(), address: addrEl.value, price: priceEl.value, comment: cmtEl.value,
+      lat: pin ? pin.getLatLng().lat : null, lon: pin ? pin.getLatLng().lng : null
+    };
+  }
+  function save() { try { sessionStorage.setItem(KEY, JSON.stringify(state())); } catch (e) {} }
+  function restore() {
+    var s; try { s = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch (e) {}
+    if (!s) return;
+    fromSel.value = s.from || fromSel.value; toSel.value = s.to || toSel.value;
+    if (s.date && s.date >= dateEl.min) dateEl.value = s.date;
+    document.getElementById("slot").value = s.slot || "day";
+    addrEl.value = s.address || ""; priceEl.value = s.price || ""; cmtEl.value = s.comment || "";
+    [["tariffs", s.tariff], ["seats", s.seats]].forEach(function (pair) {
+      var box = document.getElementById(pair[0]);
+      box.querySelectorAll(".chip").forEach(function (c) {
+        c.setAttribute("aria-pressed", String(c.getAttribute("data-v") === pair[1]));
+      });
+    });
+  }
+  restore();
+
+  // ---- Tekshiruv ----
+  function validate() {
+    var msg = "", okFlag = true;
+    if (fromSel.value === toSel.value) { msg = "Qayerdan va qayerga boshqa shahar bo'lishi kerak"; okFlag = false; }
+    else if (!dateEl.value || dateEl.value < dateEl.min) { msg = "Sanani to'g'ri tanlang"; okFlag = false; }
+    else if (!addrEl.value.trim() && !pin) { msg = "Manzilni yozing yoki xaritada belgilang"; okFlag = false; }
+    var warn = document.getElementById("warn");
+    warn.textContent = okFlag ? "Hammasi tayyor" : msg;
+    warn.className = "hint " + (okFlag ? "ok" : "bad");
+    var b = document.getElementById("send");
+    b.disabled = !okFlag || sending;
+    if (tg && tg.MainButton) {
+      tg.MainButton.setText("Buyurtma berish");
+      if (okFlag && !sending) tg.MainButton.enable(); else tg.MainButton.disable();
+      tg.MainButton.show();
+    }
+    return okFlag;
+  }
+  ["from", "to", "date", "slot"].forEach(function (id) {
+    document.getElementById(id).addEventListener("change", function () { save(); validate(); });
+  });
+  addrEl.addEventListener("input", function () { save(); validate(); });
+  cmtEl.addEventListener("input", save);
+
+  // ---- Yuborish (bir marta) ----
+  function payload() {
+    var s = state();
+    return {
+      v: 1, from_city: Number(s.from), to_city: Number(s.to), trip_date: s.date, slot: s.slot,
+      seats: Number(s.seats || 1), tariff: s.tariff || "any",
+      pickup_address: s.address.trim() || null, pickup_lat: s.lat, pickup_lon: s.lon,
+      price: priceNumber(), comment: s.comment.trim() || null
+    };
+  }
+  function send() {
+    if (sending || !validate()) return;
+    setBusy(true);
+    var data = JSON.stringify(payload());
+    if (inTG && tg.sendData) {
+      try {
+        tg.sendData(data);           // bot web_app_data orqali oladi, mini app o'zi yopiladi
+        haptic("success");
+        return;
+      } catch (e) { setBusy(false); toast("Yuborishda xato. Qayta urinib ko'ring."); haptic("error"); return; }
+    }
+    // Telegram'dan tashqarida sinov
+    setBusy(false);
+    toast("Sinov rejimi: Telegram ichida yuboriladi");
+    console.log(data);
+  }
+  document.getElementById("send").addEventListener("click", send);
+  if (tg && tg.MainButton) {
+    tg.MainButton.setText("Buyurtma berish");
+    tg.MainButton.onClick(send);
+    tg.MainButton.show();
+  }
+  // Telegram ichida "orqaga" tugmasi: yopish
+  try { tg && tg.BackButton && tg.BackButton.show(); tg && tg.BackButton.onClick(function () { tg.close(); }); } catch (e) {}
+  validate();
+})();
 </script>
 </body>
 </html>
