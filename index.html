@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>HamrohGo</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root { --ink:#0B1020; --amber:#FFB800; --paper:#FAF8F2; --muted:#8C94AA; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--paper); color: var(--ink); }
+  header { background: var(--ink); color: var(--paper); padding: 18px 16px 14px; }
+  header h1 { margin:0; font-size:20px; letter-spacing:.2px; }
+  header h1 span { color: var(--amber); }
+  header p { margin:4px 0 0; color: var(--muted); font-size:13px; }
+  main { padding: 14px 14px 90px; }
+  .card { background:#fff; border-radius:16px; padding:14px; margin-bottom:12px;
+          box-shadow: 0 1px 2px rgba(11,16,32,.06); }
+  label { display:block; font-size:12px; color: var(--muted); margin:8px 0 4px; }
+  select, input, textarea { width:100%; font:inherit; font-size:16px; padding:11px 12px;
+          border:1px solid #E4E6EE; border-radius:12px; background:#fff; color:var(--ink); }
+  .row { display:flex; gap:10px; }
+  .row > div { flex:1; }
+  #map { height: 220px; border-radius: 14px; margin-top: 6px; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; margin-top:6px; }
+  .chip { border:1px solid var(--ink); background:#fff; border-radius:999px; padding:8px 12px;
+          font-size:14px; cursor:pointer; }
+  .chip.on { background: var(--ink); color: var(--paper); }
+  .bar { position: fixed; left:0; right:0; bottom:0; padding:12px 14px calc(12px + env(safe-area-inset-bottom));
+         background: var(--paper); border-top: 1px solid #E4E6EE; }
+  button.cta { width:100%; border:0; border-radius:14px; padding:15px; font-size:16px; font-weight:600;
+          background: var(--amber); color: var(--ink); cursor:pointer; }
+  button.cta:disabled { opacity:.5; }
+  .hint { font-size:12px; color: var(--muted); margin-top:6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Hamroh<span>Go</span></h1>
+  <p>Viloyatlararo taksi · Mingbuloq ⇄ Toshkent</p>
+</header>
+<main>
+  <div class="card">
+    <label>Qayerdan</label>
+    <select id="from"></select>
+    <label>Qayerga</label>
+    <select id="to"></select>
+    <div class="row">
+      <div><label>Sana</label><input id="date" type="date"></div>
+      <div><label>Vaqt</label>
+        <select id="slot">
+          <option value="now">⚡️ Hozir</option>
+          <option value="early">🌅 Tong (04:00–08:00)</option>
+          <option value="day">☀️ Kunduzi (08:00–14:00)</option>
+          <option value="evening">🌇 Kechqurun (14:00–20:00)</option>
+          <option value="night">🌙 Tunda (20:00–24:00)</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>Mashina turi</label>
+    <div class="chips" id="tariffs">
+      <div class="chip on" data-v="any">🔄 Farqi yo'q</div>
+      <div class="chip" data-v="eco">🚙 Ekonom</div>
+      <div class="chip" data-v="comfort">🚘 Komfort</div>
+      <div class="chip" data-v="minivan">🚐 Miniven</div>
+    </div>
+    <label>Yo'lovchi soni</label>
+    <div class="chips" id="seats">
+      <div class="chip on" data-v="1">1</div>
+      <div class="chip" data-v="2">2</div>
+      <div class="chip" data-v="3">3</div>
+      <div class="chip" data-v="4">4</div>
+      <div class="chip" data-v="0">Butun mashina</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <label>Aniq manzil (mahalla, ko'cha, mo'ljal)</label>
+    <input id="address" placeholder="Masalan: Mingbuloq, 7-mahalla, maktab yonida">
+    <label>Xaritada joyingizni belgilang</label>
+    <div id="map"></div>
+    <div class="hint" id="coords">Xaritani bosing: nuqta qo'yiladi</div>
+  </div>
+
+  <div class="card">
+    <label>Narx (so'm), bo'sh qoldirsangiz kelishiladi</label>
+    <input id="price" inputmode="numeric" placeholder="Masalan: 150000">
+    <label>Izoh</label>
+    <textarea id="comment" rows="2" placeholder="Bagaj, qo'shimcha talab..."></textarea>
+  </div>
+</main>
+
+<div class="bar">
+  <button class="cta" id="send" disabled>Buyurtma berish</button>
+  <div class="hint" id="warn">Yo'nalish, sana va manzilni to'ldiring</div>
+</div>
+
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+
+// Shaharlar (bot bazasidagi bilan bir xil bo'lishi kerak)
+const CITIES = [
+  { id: 1, name: "Mingbuloq (Namangan)" },
+  { id: 2, name: "Toshkent" },
+];
+const fromSel = document.getElementById("from"), toSel = document.getElementById("to");
+CITIES.forEach(c => { fromSel.add(new Option(c.name, c.id)); toSel.add(new Option(c.name, c.id)); });
+toSel.value = "2";
+
+// Sana: bugun va keyingi 6 kun
+const dateEl = document.getElementById("date");
+const today = new Date(); const pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+dateEl.min = iso(today); dateEl.value = iso(today);
+
+// Chip tanlash
+function chips(id) {
+  const box = document.getElementById(id);
+  box.addEventListener("click", e => {
+    const c = e.target.closest(".chip"); if (!c) return;
+    box.querySelectorAll(".chip").forEach(x => x.classList.remove("on"));
+    c.classList.add("on"); validate();
+  });
+  return () => box.querySelector(".chip.on").dataset.v;
+}
+const getTariff = chips("tariffs"), getSeats = chips("seats");
+
+// Xarita: Leaflet + OpenStreetMap (bepul, kalit kerak emas)
+const map = L.map("map").setView([41.0, 71.7], 9);
+L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  attribution: "© OpenStreetMap",
+}).addTo(map);
+let pin = null;
+map.on("click", e => {
+  if (pin) pin.setLatLng(e.latlng); else pin = L.marker(e.latlng).addTo(map);
+  document.getElementById("coords").textContent =
+    `📍 ${e.latlng.lat.toFixed(5)}, ${e.latlng.lng.toFixed(5)}`;
+  validate();
+});
+
+function validate() {
+  const ok = fromSel.value && toSel.value && fromSel.value !== toSel.value
+    && dateEl.value && (document.getElementById("address").value.trim() || pin);
+  document.getElementById("send").disabled = !ok;
+  document.getElementById("warn").textContent = ok ? "Hammasi tayyor" : "Yo'nalish, sana va manzilni to'ldiring";
+}
+["from","to","date","address"].forEach(id => document.getElementById(id).addEventListener("input", validate));
+fromSel.addEventListener("change", validate); toSel.addEventListener("change", validate);
+validate();
+
+// Yuborish: ma'lumot botga tg.sendData orqali ketadi, bot buyurtmani yaratadi
+document.getElementById("send").addEventListener("click", () => {
+  const payload = {
+    v: 1,
+    from_city: Number(fromSel.value),
+    to_city: Number(toSel.value),
+    trip_date: dateEl.value,
+    slot: document.getElementById("slot").value,
+    seats: Number(getSeats()),
+    tariff: getTariff(),
+    pickup_address: document.getElementById("address").value.trim() || null,
+    pickup_lat: pin ? pin.getLatLng().lat : null,
+    pickup_lon: pin ? pin.getLatLng().lng : null,
+    price: document.getElementById("price").value.replace(/\s/g, "") || null,
+    comment: document.getElementById("comment").value.trim() || null,
+  };
+  if (tg && tg.sendData) {
+    tg.sendData(JSON.stringify(payload));   // bot "web_app_data" orqali qabul qiladi
+  } else {
+    alert(JSON.stringify(payload, null, 2)); // Telegram'dan tashqarida sinov uchun
+  }
+});
+</script>
+</body>
+</html>
